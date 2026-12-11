@@ -115,11 +115,153 @@ void viewUserTransactionHistory(Account* loggedInAccount) {
 }
 
 void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManager) {
-    // TODO [Nanda]: Implementasi tarik tunai
+    system ("cls");
+    displayHeader("TARIK TUNAI");
+
+    // 1. Pastikan pointer valid sebelum dipakai
+    if (loggedInAccount == nullptr) {
+        cout << "Data rekening tidak tersedia." << endl;
+        waitEnter();
+        return;
+    }
+    // 2. Input nominal
+    long long amount;
+    cout << "Saldo saat ini : " << formatRupiah(static_cast<long long>(loggedInAccount->getBalance())) << endl;
+    cout << "Masukkan nominal tarik tunai: Rp ";
+    cin >> amount;
+
+
+    // 3. Validasi input
+    if (cin.fail()) {
+        cin.clear();  // reset status error cin (sisa input dibuang oleh waitEnter)
+        cout << "\nInput tidak valid. Masukkan angka saja." << endl;
+        waitEnter();
+        return;
+    }
+    // 4. Validasi jumlah yang ditarik lebih dari 0
+    if (amount <= 0) {
+        cout << "\nNominal tarik tunai harus lebih dari 0." << endl;
+        waitEnter();
+        return;
+    }
+
+    // 5. Validasi jumlah yang ditarik tidak melebihi saldo
+    if (amount > loggedInAccount->getBalance()) {
+        cout << "\nSaldo tidak mencukupi untuk melakukan tarik tunai." << endl;
+        waitEnter();
+        return;
+    }
+    // 6. Tampilkan konfirmasi
+    cout << "==================================================" << endl;
+    cout << "Anda akan menarik: " << formatRupiah(amount) << endl; 
+    cout << "Lanjutkan? (Y/N): ";
+    char choice;
+    cin >> choice;
+
+    // 7. Validasi transaksi jika tidak, batalkan transaksi
+    if (choice != 'Y' && choice != 'y') {
+        cout << "\nTarik tunai dibatalkan." << endl;
+        waitEnter();
+        return;
+    }
+
+    // 8. Ubah saldo lewat pointer (mengubah objek ASLI di AccountManager)
+    double newBalance = loggedInAccount->getBalance() - amount;
+    loggedInAccount->setBalance(newBalance);
+
+    // 9. Catat transaksi: buat dulu, lalu simpan ke rekening
+    Transaction trx = transactionManager.createTransaction(
+        "Tarik Tunai",
+        amount,
+        getCurrentTimestamp(),
+        "Tarik tunai melalui ATM",
+        newBalance
+    );
+    loggedInAccount->addTransaction(trx);
+
+    // 10. Tampilkan hasil
+    cout << "\nTarik tunai berhasil!" << endl;
+    cout << "Saldo sekarang: " << formatRupiah(static_cast<long long>(newBalance)) << endl;
+    waitEnter();
+
+    
 }
+    // TODO [Nanda]: Implementasi tarik tunai
+
 
 void depositCash(Account* loggedInAccount, TransactionManager& transactionManager) {
+    const long long MIN_CASH_DENOMINATION = 50000;  // pecahan uang terkecil
+ 
+    system("cls");
+    displayHeader("SETOR TUNAI");
+ 
+    // 1. Pastikan pointer valid sebelum dipakai
+    if (loggedInAccount == nullptr) {
+        cout << "Data rekening tidak tersedia." << endl;
+        waitEnter();
+        return;
+    }
+ 
+    // 2. Input nominal
+    long long amount;
+    cout << "Saldo saat ini : " << formatRupiah(static_cast<long long>(loggedInAccount->getBalance())) << endl;
+    cout << "Masukkan nominal setoran: Rp ";
+    cin >> amount;
+ 
+    // 3. Validasi input
+    if (cin.fail()) {
+        cin.clear();  // reset status error cin (sisa input dibuang oleh waitEnter)
+        cout << "\nInput tidak valid. Masukkan angka saja." << endl;
+        waitEnter();
+        return;
+    }
+ 
+    if (amount <= 0) {
+        cout << "\nNominal setoran harus lebih dari 0." << endl;
+        waitEnter();
+        return;
+    }
+ 
+    if (amount % MIN_CASH_DENOMINATION != 0) {
+        cout << "\nNominal harus kelipatan " << formatRupiah(MIN_CASH_DENOMINATION) << "." << endl;
+        waitEnter();
+        return;
+    }
+ 
+    // 4. Konfirmasi
+    cout << "==================================================" << endl;
+    cout << "Anda akan menyetor: " << formatRupiah(amount) << endl;
+    cout << "Lanjutkan? (Y/N): ";
+    char choice;
+    cin >> choice;
+ 
+    if (choice != 'Y' && choice != 'y') {
+        cout << "\nSetor tunai dibatalkan." << endl;
+        waitEnter();
+        return;
+    }
+ 
+    // 5. Ubah saldo lewat pointer (mengubah objek ASLI di AccountManager)
+    double newBalance = loggedInAccount->getBalance() + amount;
+    loggedInAccount->setBalance(newBalance);
+ 
+    // 6. Catat transaksi: buat dulu, lalu simpan ke rekening
+    Transaction trx = transactionManager.createTransaction(
+        "Setor Tunai",
+        amount,
+        getCurrentTimestamp(),
+        "Setoran tunai melalui ATM",
+        newBalance
+    );
+    loggedInAccount->addTransaction(trx);
+ 
+    // 7. Tampilkan hasil
+    cout << "\nSetor tunai berhasil!" << endl;
+    cout << "Saldo sekarang: " << formatRupiah(static_cast<long long>(newBalance)) << endl;
+    waitEnter();
+
     // TODO [Nanda]: Implementasi setor tunai
+    
 }
 
 void transferFunds(Account* loggedInAccount, AccountManager& accountManager, TransactionManager& transactionManager) {
