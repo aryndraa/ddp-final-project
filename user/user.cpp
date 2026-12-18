@@ -7,6 +7,88 @@
 
 using namespace std;
 
+namespace {
+const string TRANSFER_OUT_TYPE = "Transfer Keluar";
+const string TRANSFER_IN_TYPE = "Transfer Masuk";
+
+Account* findTargetAccount(Account* loggedInAccount, AccountManager& accountManager, const string& targetAccountNumber) {
+    if (targetAccountNumber == loggedInAccount->getAccountNumber()) {
+        cout << "Tidak dapat transfer ke nomor rekening sendiri." << endl;
+        return nullptr;
+    }
+
+    Account* targetAccount = accountManager.findAccount(targetAccountNumber);
+    if (targetAccount == nullptr) {
+        cout << "Nomor rekening tujuan tidak ditemukan." << endl;
+        return nullptr;
+    }
+
+    if (!targetAccount->getIsActive()) {
+        cout << "Rekening tujuan sedang dinonaktifkan." << endl;
+        return nullptr;
+    }
+
+    return targetAccount;
+}
+
+bool readTransferAmount(double& transferAmount) {
+    cout << "Masukkan Nominal Transfer: Rp ";
+    if (!(cin >> transferAmount)) {
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cout << "Nominal transfer tidak valid." << endl;
+        return false;
+    }
+
+    return true;
+}
+
+bool confirmTransfer(Account* loggedInAccount, Account* targetAccount, double transferAmount) {
+    cout << "\nDetail Transfer" << endl;
+    cout << "Rekening Pengirim : " << loggedInAccount->getAccountNumber() << endl;
+    cout << "Rekening Tujuan   : " << targetAccount->getAccountNumber() << endl;
+    cout << "Nama Penerima     : " << targetAccount->getOwnerName() << endl;
+    cout << "Nominal Transfer  : " << formatRupiah(static_cast<long long>(transferAmount)) << endl;
+
+    char confirmation;
+    cout << "\nLanjutkan transfer? (Y/N): ";
+    cin >> confirmation;
+
+    return confirmation == 'Y' || confirmation == 'y';
+}
+
+void executeTransfer(
+    Account* loggedInAccount,
+    Account* targetAccount,
+    double transferAmount,
+    TransactionManager& transactionManager
+) {
+    double senderBalanceAfter = loggedInAccount->getBalance() - transferAmount;
+    double targetBalanceAfter = targetAccount->getBalance() + transferAmount;
+    string timestamp = getCurrentTimestamp();
+
+    Transaction senderTransaction = transactionManager.createTransaction(
+        TRANSFER_OUT_TYPE,
+        transferAmount,
+        timestamp,
+        "Transfer ke " + targetAccount->getOwnerName(),
+        senderBalanceAfter
+    );
+    Transaction targetTransaction = transactionManager.createTransaction(
+        TRANSFER_IN_TYPE,
+        transferAmount,
+        timestamp,
+        "Transfer dari " + loggedInAccount->getOwnerName(),
+        targetBalanceAfter
+    );
+
+    loggedInAccount->setBalance(senderBalanceAfter);
+    targetAccount->setBalance(targetBalanceAfter);
+    loggedInAccount->addTransaction(senderTransaction);
+    targetAccount->addTransaction(targetTransaction);
+}
+}
+
 bool loginUser(AccountManager& accountManager, Account*& loggedInAccount) {
     string inputAccNum;
     Account* acc = nullptr;
@@ -123,7 +205,54 @@ void depositCash(Account* loggedInAccount, TransactionManager& transactionManage
 }
 
 void transferFunds(Account* loggedInAccount, AccountManager& accountManager, TransactionManager& transactionManager) {
-    // TODO [Andika]: Implementasi transfer antar rekening
+    system("cls");
+    displayHeader("TRANSFER ANTAR REKENING");
+
+    if (loggedInAccount == nullptr) {
+        cout << "Data rekening pengirim tidak tersedia." << endl;
+        waitEnter();
+        return;
+    }
+
+    string targetAccountNumber;
+    cout << "Masukkan Nomor Rekening Tujuan: ";
+    if (!(cin >> targetAccountNumber)) {
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cout << "Nomor rekening tujuan tidak valid." << endl;
+        waitEnter();
+        return;
+    }
+
+    Account* targetAccount = findTargetAccount(loggedInAccount, accountManager, targetAccountNumber);
+    if (targetAccount == nullptr) {
+        waitEnter();
+        return;
+    }
+
+    double transferAmount;
+    if (!readTransferAmount(transferAmount)) {
+        waitEnter();
+        return;
+    }
+
+    if (transferAmount <= 0 || transferAmount > loggedInAccount->getBalance()) {
+        cout << "Saldo tidak mencukupi atau nominal transfer tidak valid." << endl;
+        waitEnter();
+        return;
+    }
+
+    if (!confirmTransfer(loggedInAccount, targetAccount, transferAmount)) {
+        cout << "\nTransfer dibatalkan." << endl;
+        waitEnter();
+        return;
+    }
+
+    executeTransfer(loggedInAccount, targetAccount, transferAmount, transactionManager);
+
+    cout << "\nTransfer berhasil ke " << targetAccount->getOwnerName() << "." << endl;
+    cout << "Sisa saldo Anda: " << formatRupiah(static_cast<long long>(loggedInAccount->getBalance())) << endl;
+    waitEnter();
 }
 
 void userDashboard(Account* loggedInAccount, AccountManager& accountManager, TransactionManager& transactionManager) {
