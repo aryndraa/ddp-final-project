@@ -115,61 +115,153 @@ void viewUserTransactionHistory(Account* loggedInAccount) {
 }
 
 void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManager) {
-    system ("cls");
-    displayHeader("TARIK TUNAI");
-
     // 1. Pastikan pointer valid sebelum dipakai
     if (loggedInAccount == nullptr) {
+        system("cls");
+        displayHeader("TARIK TUNAI");
         cout << "Data rekening tidak tersedia." << endl;
         waitEnter();
         return;
     }
-    // 2. Input nominal
-    long long amount;
-    cout << "Saldo saat ini : " << formatRupiah(static_cast<long long>(loggedInAccount->getBalance())) << endl;
-    cout << "Masukkan nominal tarik tunai: Rp ";
-    cin >> amount;
 
+    // 2. Pilih pecahan uang
+    int pilihpecahan;
+    while (true) {
+        system("cls");
+        displayHeader("TARIK TUNAI");
+        cout << "Saldo saat ini : " << formatRupiah(static_cast<long long>(loggedInAccount->getBalance())) << endl;
+        cout << "==================================================" << endl;
+        cout << "Pilih pecahan uang" << endl;
+        cout << "==================================================" << endl;
+        cout << "1. 50.000" << endl;
+        cout << "2. 100.000" << endl;
+        cout << "Pilih pecahan (1/2): ";
+        cin >> pilihpecahan;
 
-    // 3. Validasi input
-    if (cin.fail()) {
-        cin.clear();  // reset status error cin (sisa input dibuang oleh waitEnter)
-        cout << "\nInput tidak valid. Masukkan angka saja." << endl;
-        waitEnter();
-        return;
+        if (cin.fail()) {
+            cin.clear();
+            cout << "\nInput tidak valid. Masukkan angka saja." << endl;
+            waitEnter();
+            continue;
+        }
+
+        if (pilihpecahan != 1 && pilihpecahan != 2) {
+            cout << "\nPilihan pecahan tidak valid. Silahkan pilih 1 atau 2." << endl;
+            waitEnter();
+            continue;
+        }
+
+        break;
     }
+
+    // 3. Pilih nominal tarik tunai
+    long long amount;
+    while (true) {
+        system("cls");
+        displayHeader("TARIK TUNAI CEPAT");
+        cout << "Saldo saat ini : " << formatRupiah(static_cast<long long>(loggedInAccount->getBalance())) << endl;
+        cout << "Pecahan        : " << (pilihpecahan == 1 ? "Rp50.000" : "Rp100.000") << endl;
+        cout << "==================================================" << endl;
+        cout << "1. 500.000" << endl;
+        cout << "2. 1.000.000" << endl;
+        cout << "3. 1.500.000" << endl;
+        cout << "4. 2.000.000" << endl;
+        cout << "5. 2.500.000" << endl;
+        cout << "6. Masukkan nominal lain" << endl;
+        cout << "==================================================" << endl;
+        cout << "Pilih nominal tarik tunai (1-6): ";
+        int pilihan;
+        cin >> pilihan;
+
+        if (cin.fail()) {
+            cin.clear();
+            cout << "\nInput tidak valid. Masukkan angka saja." << endl;
+            waitEnter();
+            continue;
+        }
+
+        switch (pilihan) {
+            case 1:
+                amount = 500000;
+                break;
+            case 2:
+                amount = 1000000;
+                break;
+            case 3:
+                amount = 1500000;
+                break;
+            case 4:
+                amount = 2000000;
+                break;
+            case 5:
+                amount = 2500000;
+                break;
+            case 6:
+                cout << "Masukkan nominal tarik tunai: Rp ";
+                cin >> amount;
+                if (cin.fail()) {
+                    cin.clear();
+                    cout << "\nInput tidak valid. Masukkan angka saja." << endl;
+                    waitEnter();
+                    continue;
+                }
+                break;
+            default:
+                cout << "\nNominal tarik tunai tidak valid. Silahkan pilih 1-6." << endl;
+                waitEnter();
+                continue;
+        }
+
+        break;
+    }
+
     // 4. Validasi jumlah yang ditarik lebih dari 0
     if (amount <= 0) {
         cout << "\nNominal tarik tunai harus lebih dari 0." << endl;
         waitEnter();
         return;
     }
-
-    // 5. Validasi jumlah yang ditarik tidak melebihi saldo
+    // 5. Validasi jumlah yang ditarik kelipatan pecahan yang dipilih
+    if (pilihpecahan == 1 && amount % 50000 != 0) {
+        cout << "\nNominal harus kelipatan Rp 50.000." << endl;
+        waitEnter();
+        return;
+    } else if (pilihpecahan == 2 && amount % 100000 != 0) {
+        cout << "\nNominal harus kelipatan Rp 100.000." << endl;
+        waitEnter();
+        return;
+    }
+    // 6. Validasi jumlah yang ditarik tidak lebih dari Rp 2.500.000
+    if (amount > 2500000) {
+        cout << "\nNominal tarik tunai tidak boleh lebih dari Rp 2.500.000." << endl;
+        waitEnter();
+        return;
+    }
+    // 7. Validasi jumlah yang ditarik tidak melebihi saldo
     if (amount > loggedInAccount->getBalance()) {
         cout << "\nSaldo tidak mencukupi untuk melakukan tarik tunai." << endl;
         waitEnter();
         return;
     }
-    // 6. Tampilkan konfirmasi
+    // 8. Tampilkan konfirmasi
     cout << "==================================================" << endl;
     cout << "Anda akan menarik: " << formatRupiah(amount) << endl; 
     cout << "Lanjutkan? (Y/N): ";
     char choice;
     cin >> choice;
 
-    // 7. Validasi transaksi jika tidak, batalkan transaksi
+    // 9. Validasi transaksi jika tidak, batalkan transaksi
     if (choice != 'Y' && choice != 'y') {
         cout << "\nTarik tunai dibatalkan." << endl;
         waitEnter();
         return;
     }
 
-    // 8. Ubah saldo lewat pointer (mengubah objek ASLI di AccountManager)
+    // 10. Ubah saldo lewat pointer (mengubah objek ASLI di AccountManager)
     double newBalance = loggedInAccount->getBalance() - amount;
     loggedInAccount->setBalance(newBalance);
 
-    // 9. Catat transaksi: buat dulu, lalu simpan ke rekening
+    // 11. Catat transaksi: buat dulu, lalu simpan ke rekening
     Transaction trx = transactionManager.createTransaction(
         "Tarik Tunai",
         amount,
@@ -179,14 +271,12 @@ void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManag
     );
     loggedInAccount->addTransaction(trx);
 
-    // 10. Tampilkan hasil
+    // 12. Tampilkan hasil
     cout << "\nTarik tunai berhasil!" << endl;
     cout << "Saldo sekarang: " << formatRupiah(static_cast<long long>(newBalance)) << endl;
     waitEnter();
-
-    
 }
-    // TODO [Nanda]: Implementasi tarik tunai
+// TODO [Nanda]: Implementasi tarik tunai
 
 
 void depositCash(Account* loggedInAccount, TransactionManager& transactionManager) {
