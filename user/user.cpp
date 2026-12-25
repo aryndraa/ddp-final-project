@@ -115,6 +115,9 @@ void viewUserTransactionHistory(Account* loggedInAccount) {
 }
 
 namespace {
+    const long long DENOM_50K = 50000;
+    const long long DENOM_100K = 100000;
+
     // Membaca input bilangan bulat dan menolak karakter sisa seperti "100abc" atau "50.000"
     bool readNumericInput(long long& value) {
         cin >> value;
@@ -136,8 +139,6 @@ namespace {
 }
 
 void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManager) {
-    const long long DENOM_50K = 50000;
-    const long long DENOM_100K = 100000;
     const long long MAX_WITHDRAW_AMOUNT = 2500000;
 
     // 1. Pastikan pointer valid sebelum dipakai
@@ -298,8 +299,6 @@ void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManag
 
 
 void depositCash(Account* loggedInAccount, TransactionManager& transactionManager) {
-    const long long MIN_CASH_DENOMINATION = 50000;  // pecahan uang terkecil
-
     // 1. Pastikan pointer valid sebelum dipakai
     if (loggedInAccount == nullptr) {
         system("cls");
@@ -315,6 +314,7 @@ void depositCash(Account* loggedInAccount, TransactionManager& transactionManage
         system("cls");
         displayHeader("SETOR TUNAI");
         cout << "Saldo saat ini : " << formatRupiah(static_cast<long long>(loggedInAccount->getBalance())) << endl;
+        cout << "Pecahan        : " << formatRupiah(DENOM_50K) << " / " << formatRupiah(DENOM_100K) << endl;
         cout << "==================================================" << endl;
         cout << "Masukkan nominal setoran: Rp ";
 
@@ -330,8 +330,8 @@ void depositCash(Account* loggedInAccount, TransactionManager& transactionManage
             continue;
         }
 
-        if (amount % MIN_CASH_DENOMINATION != 0) {
-            cout << "\nNominal harus kelipatan " << formatRupiah(MIN_CASH_DENOMINATION) << "." << endl;
+        if (amount % DENOM_50K != 0) {
+            cout << "\nNominal harus kelipatan " << formatRupiah(DENOM_50K) << " atau " << formatRupiah(DENOM_100K) << "." << endl;
             waitEnter();
             continue;
         }
