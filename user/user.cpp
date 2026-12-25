@@ -114,7 +114,32 @@ void viewUserTransactionHistory(Account* loggedInAccount) {
     // TODO [Rayxel]: Implementasi melihat riwayat transaksi user
 }
 
+namespace {
+    // Membaca input bilangan bulat dan menolak karakter sisa seperti "100abc" atau "50.000"
+    bool readNumericInput(long long& value) {
+        cin >> value;
+        if (cin.fail()) {
+            cin.clear();
+            return false;
+        }
+
+        while (cin.peek() == ' ' || cin.peek() == '\t') {
+            cin.get();
+        }
+
+        if (cin.peek() != '\n' && cin.peek() != EOF) {
+            return false;
+        }
+
+        return true;
+    }
+}
+
 void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManager) {
+    const long long DENOM_50K = 50000;
+    const long long DENOM_100K = 100000;
+    const long long MAX_WITHDRAW_AMOUNT = 2500000;
+
     // 1. Pastikan pointer valid sebelum dipakai
     if (loggedInAccount == nullptr) {
         system("cls");
@@ -125,7 +150,7 @@ void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManag
     }
 
     // 2. Pilih pecahan uang
-    int pilihpecahan;
+    long long selectedDenomination = 0;
     while (true) {
         system("cls");
         displayHeader("TARIK TUNAI");
@@ -136,31 +161,33 @@ void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManag
         cout << "1. 50.000" << endl;
         cout << "2. 100.000" << endl;
         cout << "Pilih pecahan (1/2): ";
-        cin >> pilihpecahan;
 
-        if (cin.fail()) {
-            cin.clear();
+        long long pilihPecahan = 0;
+        if (!readNumericInput(pilihPecahan)) {
             cout << "\nInput tidak valid. Masukkan angka saja." << endl;
             waitEnter();
             continue;
         }
 
-        if (pilihpecahan != 1 && pilihpecahan != 2) {
+        if (pilihPecahan == 1) {
+            selectedDenomination = DENOM_50K;
+            break;
+        } else if (pilihPecahan == 2) {
+            selectedDenomination = DENOM_100K;
+            break;
+        } else {
             cout << "\nPilihan pecahan tidak valid. Silahkan pilih 1 atau 2." << endl;
             waitEnter();
-            continue;
         }
-
-        break;
     }
 
-    // 3. Pilih nominal tarik tunai
-    long long amount;
+    // 3. Input & validasi nominal tarik tunai
+    long long amount = 0;
     while (true) {
         system("cls");
         displayHeader("TARIK TUNAI CEPAT");
         cout << "Saldo saat ini : " << formatRupiah(static_cast<long long>(loggedInAccount->getBalance())) << endl;
-        cout << "Pecahan        : " << (pilihpecahan == 1 ? "Rp50.000" : "Rp100.000") << endl;
+        cout << "Pecahan        : " << formatRupiah(selectedDenomination) << endl;
         cout << "==================================================" << endl;
         cout << "1. 500.000" << endl;
         cout << "2. 1.000.000" << endl;
@@ -170,11 +197,9 @@ void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManag
         cout << "6. Masukkan nominal lain" << endl;
         cout << "==================================================" << endl;
         cout << "Pilih nominal tarik tunai (1-6): ";
-        int pilihan;
-        cin >> pilihan;
 
-        if (cin.fail()) {
-            cin.clear();
+        long long pilihan = 0;
+        if (!readNumericInput(pilihan)) {
             cout << "\nInput tidak valid. Masukkan angka saja." << endl;
             waitEnter();
             continue;
@@ -198,9 +223,7 @@ void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManag
                 break;
             case 6:
                 cout << "Masukkan nominal tarik tunai: Rp ";
-                cin >> amount;
-                if (cin.fail()) {
-                    cin.clear();
+                if (!readNumericInput(amount)) {
                     cout << "\nInput tidak valid. Masukkan angka saja." << endl;
                     waitEnter();
                     continue;
@@ -212,56 +235,51 @@ void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManag
                 continue;
         }
 
+        if (amount <= 0) {
+            cout << "\nNominal tarik tunai harus lebih dari 0." << endl;
+            waitEnter();
+            continue;
+        }
+
+        if (amount % selectedDenomination != 0) {
+            cout << "\nNominal harus kelipatan " << formatRupiah(selectedDenomination) << "." << endl;
+            waitEnter();
+            continue;
+        }
+
+        if (amount > MAX_WITHDRAW_AMOUNT) {
+            cout << "\nNominal tarik tunai tidak boleh lebih dari " << formatRupiah(MAX_WITHDRAW_AMOUNT) << "." << endl;
+            waitEnter();
+            continue;
+        }
+
+        if (amount > loggedInAccount->getBalance()) {
+            cout << "\nSaldo tidak mencukupi untuk melakukan tarik tunai." << endl;
+            waitEnter();
+            continue;
+        }
+
         break;
     }
 
-    // 4. Validasi jumlah yang ditarik lebih dari 0
-    if (amount <= 0) {
-        cout << "\nNominal tarik tunai harus lebih dari 0." << endl;
-        waitEnter();
-        return;
-    }
-    // 5. Validasi jumlah yang ditarik kelipatan pecahan yang dipilih
-    if (pilihpecahan == 1 && amount % 50000 != 0) {
-        cout << "\nNominal harus kelipatan Rp 50.000." << endl;
-        waitEnter();
-        return;
-    } else if (pilihpecahan == 2 && amount % 100000 != 0) {
-        cout << "\nNominal harus kelipatan Rp 100.000." << endl;
-        waitEnter();
-        return;
-    }
-    // 6. Validasi jumlah yang ditarik tidak lebih dari Rp 2.500.000
-    if (amount > 2500000) {
-        cout << "\nNominal tarik tunai tidak boleh lebih dari Rp 2.500.000." << endl;
-        waitEnter();
-        return;
-    }
-    // 7. Validasi jumlah yang ditarik tidak melebihi saldo
-    if (amount > loggedInAccount->getBalance()) {
-        cout << "\nSaldo tidak mencukupi untuk melakukan tarik tunai." << endl;
-        waitEnter();
-        return;
-    }
-    // 8. Tampilkan konfirmasi
+    // 4. Konfirmasi
     cout << "==================================================" << endl;
-    cout << "Anda akan menarik: " << formatRupiah(amount) << endl; 
+    cout << "Anda akan menarik: " << formatRupiah(amount) << endl;
     cout << "Lanjutkan? (Y/N): ";
     char choice;
     cin >> choice;
 
-    // 9. Validasi transaksi jika tidak, batalkan transaksi
     if (choice != 'Y' && choice != 'y') {
         cout << "\nTarik tunai dibatalkan." << endl;
         waitEnter();
         return;
     }
 
-    // 10. Ubah saldo lewat pointer (mengubah objek ASLI di AccountManager)
+    // 5. Ubah saldo lewat pointer (mengubah objek ASLI di AccountManager)
     double newBalance = loggedInAccount->getBalance() - amount;
     loggedInAccount->setBalance(newBalance);
 
-    // 11. Catat transaksi: buat dulu, lalu simpan ke rekening
+    // 6. Catat transaksi: buat dulu, lalu simpan ke rekening
     Transaction trx = transactionManager.createTransaction(
         "Tarik Tunai",
         amount,
@@ -271,7 +289,7 @@ void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManag
     );
     loggedInAccount->addTransaction(trx);
 
-    // 12. Tampilkan hasil
+    // 7. Tampilkan hasil
     cout << "\nTarik tunai berhasil!" << endl;
     cout << "Saldo sekarang: " << formatRupiah(static_cast<long long>(newBalance)) << endl;
     waitEnter();
@@ -281,61 +299,64 @@ void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManag
 
 void depositCash(Account* loggedInAccount, TransactionManager& transactionManager) {
     const long long MIN_CASH_DENOMINATION = 50000;  // pecahan uang terkecil
- 
-    system("cls");
-    displayHeader("SETOR TUNAI");
- 
+
     // 1. Pastikan pointer valid sebelum dipakai
     if (loggedInAccount == nullptr) {
+        system("cls");
+        displayHeader("SETOR TUNAI");
         cout << "Data rekening tidak tersedia." << endl;
         waitEnter();
         return;
     }
- 
-    // 2. Input nominal
-    long long amount;
-    cout << "Saldo saat ini : " << formatRupiah(static_cast<long long>(loggedInAccount->getBalance())) << endl;
-    cout << "Masukkan nominal setoran: Rp ";
-    cin >> amount;
- 
-    // 3. Validasi input
-    if (cin.fail()) {
-        cin.clear();  // reset status error cin (sisa input dibuang oleh waitEnter)
-        cout << "\nInput tidak valid. Masukkan angka saja." << endl;
-        waitEnter();
-        return;
+
+    // 2. Input & validasi nominal setoran
+    long long amount = 0;
+    while (true) {
+        system("cls");
+        displayHeader("SETOR TUNAI");
+        cout << "Saldo saat ini : " << formatRupiah(static_cast<long long>(loggedInAccount->getBalance())) << endl;
+        cout << "==================================================" << endl;
+        cout << "Masukkan nominal setoran: Rp ";
+
+        if (!readNumericInput(amount)) {
+            cout << "\nInput tidak valid. Masukkan angka saja." << endl;
+            waitEnter();
+            continue;
+        }
+
+        if (amount <= 0) {
+            cout << "\nNominal setoran harus lebih dari 0." << endl;
+            waitEnter();
+            continue;
+        }
+
+        if (amount % MIN_CASH_DENOMINATION != 0) {
+            cout << "\nNominal harus kelipatan " << formatRupiah(MIN_CASH_DENOMINATION) << "." << endl;
+            waitEnter();
+            continue;
+        }
+
+        break;
     }
- 
-    if (amount <= 0) {
-        cout << "\nNominal setoran harus lebih dari 0." << endl;
-        waitEnter();
-        return;
-    }
- 
-    if (amount % MIN_CASH_DENOMINATION != 0) {
-        cout << "\nNominal harus kelipatan " << formatRupiah(MIN_CASH_DENOMINATION) << "." << endl;
-        waitEnter();
-        return;
-    }
- 
-    // 4. Konfirmasi
+
+    // 3. Konfirmasi
     cout << "==================================================" << endl;
     cout << "Anda akan menyetor: " << formatRupiah(amount) << endl;
     cout << "Lanjutkan? (Y/N): ";
     char choice;
     cin >> choice;
- 
+
     if (choice != 'Y' && choice != 'y') {
         cout << "\nSetor tunai dibatalkan." << endl;
         waitEnter();
         return;
     }
- 
-    // 5. Ubah saldo lewat pointer (mengubah objek ASLI di AccountManager)
+
+    // 4. Ubah saldo lewat pointer (mengubah objek ASLI di AccountManager)
     double newBalance = loggedInAccount->getBalance() + amount;
     loggedInAccount->setBalance(newBalance);
- 
-    // 6. Catat transaksi: buat dulu, lalu simpan ke rekening
+
+    // 5. Catat transaksi: buat dulu, lalu simpan ke rekening
     Transaction trx = transactionManager.createTransaction(
         "Setor Tunai",
         amount,
@@ -344,15 +365,13 @@ void depositCash(Account* loggedInAccount, TransactionManager& transactionManage
         newBalance
     );
     loggedInAccount->addTransaction(trx);
- 
-    // 7. Tampilkan hasil
+
+    // 6. Tampilkan hasil
     cout << "\nSetor tunai berhasil!" << endl;
     cout << "Saldo sekarang: " << formatRupiah(static_cast<long long>(newBalance)) << endl;
     waitEnter();
-
-    // TODO [Nanda]: Implementasi setor tunai
-    
 }
+// TODO [Nanda]: Implementasi setor tunai
 
 void transferFunds(Account* loggedInAccount, AccountManager& accountManager, TransactionManager& transactionManager) {
     // TODO [Andika]: Implementasi transfer antar rekening
