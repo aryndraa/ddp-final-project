@@ -123,7 +123,6 @@ void viewAllAccounts(AccountManager& accountManager) {
 
     waitEnter();
 }
-    // TODO [Deva]: Implementasi melihat daftar rekening
 
 
 void createAccount(AccountManager& accountManager) {
@@ -192,13 +191,12 @@ void createAccount(AccountManager& accountManager) {
     cout << "Account successfully created!" << endl;
     cout << "Owner Name     : " << ownerName << endl;
     cout << "Account Number : " << accountNumber << endl;
-    cout << "Initial Balance: Rp0" << endl;
+    cout << "Initial Balance: Rp " << endl;
     cout << "Status         : Active" << endl;
     cout << "====================================" << endl;
 
     pauseAfterInput();
 }
-    // TODO [Deva]: Implementasi create rekening
 
 
 void updateAccount(AccountManager& accountManager) {
@@ -315,7 +313,6 @@ void updateAccount(AccountManager& accountManager) {
         }
     }
 }
-    // TODO [Deva]: Implementasi update rekening (ganti PIN dan status)
 
 
 void viewAccountTransactions(AccountManager& accountManager) {
@@ -346,17 +343,15 @@ void viewAccountTransactions(AccountManager& accountManager) {
             cout << "ID Transaksi : " << trx.getTransactionId() << endl;
             cout << "Jenis        : " << trx.getType() << endl;
             cout << "Tanggal      : " << trx.getTimestamp() << endl;
-        int amount = trx.getAmount();
-            cout << "Nominal      : Rp " << formatRupiah(amount) << endl;
-        int balanceAfter = trx.getBalanceAfter();
-            cout << "Saldo Akhir  : Rp " << formatRupiah(balanceAfter) << endl;
+            long long amount = static_cast<long long>(trx.getAmount());
+            cout << "Nominal      : " << formatRupiah(amount) << endl;
+            long long balanceAfter = static_cast<long long>(trx.getBalanceAfter());
+            cout << "Saldo Akhir  : " << formatRupiah(balanceAfter) << endl;
             cout << "Keterangan   : " << trx.getDescription() << endl;
             cout << "----------------------------------------" << endl;
         }
     }
     waitEnter();
-    //TODO [Rayxel]: Implementasi melihat riwayat transaksi melalui admin
-    // TODO [Rayxel]: Implementasi melihat riwayat transaksi melalui admin
 }
 
 void adminDashboard(AccountManager& accountManager) {
@@ -374,7 +369,13 @@ void adminDashboard(AccountManager& accountManager) {
         cout << "5. Logout" << endl;
         cout << "==================================================" << endl;
         cout << "Enter your choice: ";
-        cin >> option;
+        if (!(cin >> option)) {
+            cin.clear();
+            cout << "==================================================" << endl;
+            cout << "Invalid option. Please enter a valid number." << endl;
+            waitEnter();
+            continue;
+        }
         cout << "==================================================" << endl;
 
         switch (option) {

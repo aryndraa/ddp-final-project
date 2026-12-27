@@ -161,10 +161,9 @@ void checkBalance(Account* loggedInAccount) {
     cout << "Nama Pemilik Rekening : " << loggedInAccount->getOwnerName() << endl;
     cout << "Nomor Rekening        : " << loggedInAccount->getAccountNumber() << endl;
     cout << "==================================================" << endl;
-    cout << "Saldo Anda: Rp " << formatRupiah(loggedInAccount->getBalance()) << endl;
-    cout << "waktu Akses: " << getCurrentTimestamp() << endl;
+    cout << "Saldo Anda            : " << formatRupiah(static_cast<long long>(loggedInAccount->getBalance())) << endl;
+    cout << "Waktu Akses           : " << getCurrentTimestamp() << endl;
     waitEnter();
-    // TODO [Rayxel]: Implementasi cek saldo
 }
 
 void viewUserTransactionHistory(Account* loggedInAccount) {
@@ -184,16 +183,15 @@ void viewUserTransactionHistory(Account* loggedInAccount) {
             cout << "ID Transaksi : " << trx.getTransactionId() << endl;
             cout << "Jenis        : " << trx.getType() << endl;
             cout << "Tanggal      : " << trx.getTimestamp()<< endl;
-        int amount = trx.getAmount();
-            cout << "Nominal      : Rp " << formatRupiah(amount) << endl;
-        int balanceAfter = trx.getBalanceAfter();
-            cout << "Saldo Akhir  : Rp " << formatRupiah(balanceAfter) << endl;
+            long long amount = static_cast<long long>(trx.getAmount());
+            cout << "Nominal      : " << formatRupiah(amount) << endl;
+            long long balanceAfter = static_cast<long long>(trx.getBalanceAfter());
+            cout << "Saldo Akhir  : " << formatRupiah(balanceAfter) << endl;
             cout << "Keterangan   : " << trx.getDescription() << endl;
             cout << "----------------------------------------" << endl;
         }
     }
     waitEnter();
-    // TODO [Rayxel]: Implementasi melihat riwayat transaksi user
 }
 
 namespace {
@@ -220,7 +218,7 @@ namespace {
     }
 }
 
-void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManager) {
+void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManager, long long& atmCashStock) {
     const long long MAX_WITHDRAW_AMOUNT = 2500000;
 
     // 1. Pastikan pointer valid sebelum dipakai
@@ -238,6 +236,7 @@ void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManag
         system("cls");
         displayHeader("TARIK TUNAI");
         cout << "Saldo saat ini : " << formatRupiah(static_cast<long long>(loggedInAccount->getBalance())) << endl;
+        cout << "Stok uang ATM  : " << formatRupiah(atmCashStock) << endl;
         cout << "==================================================" << endl;
         cout << "Pilih pecahan uang" << endl;
         cout << "==================================================" << endl;
@@ -245,17 +244,17 @@ void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManag
         cout << "2. 100.000" << endl;
         cout << "Pilih pecahan (1/2): ";
 
-        long long pilihPecahan = 0;
-        if (!readNumericInput(pilihPecahan)) {
+        long long denominationChoice = 0;
+        if (!readNumericInput(denominationChoice)) {
             cout << "\nInput tidak valid. Masukkan angka saja." << endl;
             waitEnter();
             continue;
         }
 
-        if (pilihPecahan == 1) {
+        if (denominationChoice == 1) {
             selectedDenomination = DENOM_50K;
             break;
-        } else if (pilihPecahan == 2) {
+        } else if (denominationChoice == 2) {
             selectedDenomination = DENOM_100K;
             break;
         } else {
@@ -270,6 +269,7 @@ void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManag
         system("cls");
         displayHeader("TARIK TUNAI CEPAT");
         cout << "Saldo saat ini : " << formatRupiah(static_cast<long long>(loggedInAccount->getBalance())) << endl;
+        cout << "Stok uang ATM  : " << formatRupiah(atmCashStock) << endl;
         cout << "Pecahan        : " << formatRupiah(selectedDenomination) << endl;
         cout << "==================================================" << endl;
         cout << "1. 500.000" << endl;
@@ -281,14 +281,14 @@ void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManag
         cout << "==================================================" << endl;
         cout << "Pilih nominal tarik tunai (1-6): ";
 
-        long long pilihan = 0;
-        if (!readNumericInput(pilihan)) {
+        long long amountChoice = 0;
+        if (!readNumericInput(amountChoice)) {
             cout << "\nInput tidak valid. Masukkan angka saja." << endl;
             waitEnter();
             continue;
         }
 
-        switch (pilihan) {
+        switch (amountChoice) {
             case 1:
                 amount = 500000;
                 break;
@@ -342,6 +342,12 @@ void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManag
             continue;
         }
 
+        if (amount > atmCashStock) {
+            cout << "\nMaaf, uang pada mesin ATM tidak mencukupi." << endl;
+            waitEnter();
+            continue;
+        }
+
         break;
     }
 
@@ -358,9 +364,10 @@ void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManag
         return;
     }
 
-    // 5. Ubah saldo lewat pointer (mengubah objek ASLI di AccountManager)
+    // 5. Ubah saldo lewat pointer dan kurangi stok uang mesin ATM
     double newBalance = loggedInAccount->getBalance() - amount;
     loggedInAccount->setBalance(newBalance);
+    atmCashStock -= amount;
 
     // 6. Catat transaksi: buat dulu, lalu simpan ke rekening
     Transaction trx = transactionManager.createTransaction(
@@ -377,7 +384,6 @@ void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManag
     cout << "Saldo sekarang: " << formatRupiah(static_cast<long long>(newBalance)) << endl;
     waitEnter();
 }
-// TODO [Nanda]: Implementasi tarik tunai
 
 
 void depositCash(Account* loggedInAccount, TransactionManager& transactionManager) {
@@ -453,7 +459,6 @@ void depositCash(Account* loggedInAccount, TransactionManager& transactionManage
     cout << "Saldo sekarang: " << formatRupiah(static_cast<long long>(newBalance)) << endl;
     waitEnter();
 }
-// TODO [Nanda]: Implementasi setor tunai
 
 void transferFunds(Account* loggedInAccount, AccountManager& accountManager, TransactionManager& transactionManager) {
     system("cls");
@@ -481,14 +486,25 @@ void transferFunds(Account* loggedInAccount, AccountManager& accountManager, Tra
         return;
     }
 
+    cout << "\nRekening Tujuan Ditemukan" << endl;
+    cout << "Nomor Rekening : " << targetAccount->getAccountNumber() << endl;
+    cout << "Nama Penerima  : " << targetAccount->getOwnerName() << endl;
+    cout << "==================================================" << endl;
+
     double transferAmount;
     if (!readTransferAmount(transferAmount)) {
         waitEnter();
         return;
     }
 
-    if (transferAmount <= 0 || transferAmount > loggedInAccount->getBalance()) {
-        cout << "Saldo tidak mencukupi atau nominal transfer tidak valid." << endl;
+    if (transferAmount <= 0) {
+        cout << "Nominal transfer tidak valid." << endl;
+        waitEnter();
+        return;
+    }
+
+    if (transferAmount > loggedInAccount->getBalance()) {
+        cout << "Saldo tidak mencukupi untuk melakukan transfer." << endl;
         waitEnter();
         return;
     }
@@ -506,7 +522,7 @@ void transferFunds(Account* loggedInAccount, AccountManager& accountManager, Tra
     waitEnter();
 }
 
-void userDashboard(Account* loggedInAccount, AccountManager& accountManager, TransactionManager& transactionManager) {
+void userDashboard(Account* loggedInAccount, AccountManager& accountManager, TransactionManager& transactionManager, long long& atmCashStock) {
     if (loggedInAccount == nullptr) return;
 
     int option;
@@ -526,12 +542,18 @@ void userDashboard(Account* loggedInAccount, AccountManager& accountManager, Tra
         cout << "6. Logout" << endl;
         cout << "==================================================" << endl;
         cout << "Enter your choice: ";
-        cin >> option;
+        if (!(cin >> option)) {
+            cin.clear();
+            cout << "==================================================" << endl;
+            cout << "\nOpsi tidak valid. Silahkan masukkan angka yang tersedia." << endl;
+            waitEnter();
+            continue;
+        }
         cout << "==================================================" << endl;
 
         switch (option) {
             case 1:
-                withdrawCash(loggedInAccount, transactionManager);
+                withdrawCash(loggedInAccount, transactionManager, atmCashStock);
                 break;
             case 2:
                 depositCash(loggedInAccount, transactionManager);
@@ -546,7 +568,7 @@ void userDashboard(Account* loggedInAccount, AccountManager& accountManager, Tra
                 viewUserTransactionHistory(loggedInAccount);
                 break;
             case 6:
-                cout << "\nLogout berhasil. Terima kasih telah menggunakan ATM Bank Nyahu." << endl;
+                cout << "\nLogout berhasil. Terima kasih telah menggunakan ATM Bank Rongawi." << endl;
                 waitEnter();
                 return;
             default:

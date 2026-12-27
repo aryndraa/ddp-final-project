@@ -24,19 +24,26 @@ int main() {
 
     bool adminSession = false;
     int adminLoginAttempts = 0;
+    long long atmCashStock = INITIAL_ATM_CASH_STOCK;
     int option;
 
     while (true) {
         system("cls");
 
-        displayHeader("Welcome to the Bank Nyahu");
+        displayHeader("Welcome to the Bank Rongawi");
         cout << "Please select option:" << endl;
         cout << "1. Admin Login" << endl;
         cout << "2. User Login" << endl;
         cout << "3. Exit" << endl;
         cout << "==================================================" << endl;
         cout << "Enter your choice: ";
-        cin >> option;
+        if (!(cin >> option)) {
+            cin.clear();
+            cout << "==================================================" << endl;
+            cout << "Pilihan tidak valid. Silahkan masukkan angka yang tersedia." << endl;
+            waitEnter();
+            continue;
+        }
         cout << "==================================================" << endl;
 
         if (option == 1) {
@@ -47,10 +54,10 @@ int main() {
         } else if (option == 2) {
             Account* loggedInAccount = nullptr;
             if (loginUser(accountManager, loggedInAccount)) {
-                userDashboard(loggedInAccount, accountManager, transactionManager);
+                userDashboard(loggedInAccount, accountManager, transactionManager, atmCashStock);
             }
         } else if (option == 3) {
-            cout << "\nTerima kasih telah menggunakan Bank Nyahu." << endl;
+            cout << "\nTerima kasih telah menggunakan Bank Rongawi." << endl;
             break;
         } else {
             cout << "Pilihan tidak valid. Silahkan masukkan nomor yang tersedia." << endl;

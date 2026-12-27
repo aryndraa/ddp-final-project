@@ -1,6 +1,8 @@
 #pragma once
 #include <string>
 #include <vector>
+#include <sstream>
+#include <iomanip>
 
 using namespace std;
 
@@ -33,10 +35,11 @@ private:
     int transactionCounter;
 
 public:
-    TransactionManager() : transactionCounter(1) {}
+    TransactionManager() : transactionCounter(3) {}
 
     Transaction createTransaction(const string& type, double amount, const string& timestamp, const string& description, double balanceAfter) {
-        string id = "TRX" + to_string(transactionCounter++);
-        return Transaction(id, type, amount, timestamp, description, balanceAfter);
+        ostringstream oss;
+        oss << "TRX" << setw(3) << setfill('0') << transactionCounter++;
+        return Transaction(oss.str(), type, amount, timestamp, description, balanceAfter);
     }
 };

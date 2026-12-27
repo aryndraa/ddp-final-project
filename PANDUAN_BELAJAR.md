@@ -1,4 +1,4 @@
-# 📚 Modul Panduan Belajar C++ & PBO - Sistem ATM Bank Nyahu
+# 📚 Modul Panduan Belajar C++ & PBO - Sistem ATM Bank Rongawi
 
 > **Dokumen Khusus:** Dibuat untuk memandu anggota tim yang masih awam dengan C++ dan Pemrograman Berorientasi Objek (PBO) agar dapat memahami alur program dan mengerjakan tugas masing-masing dengan mudah.
 
