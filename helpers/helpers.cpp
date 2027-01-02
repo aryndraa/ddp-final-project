@@ -4,14 +4,12 @@
 
 using namespace std;
 
-// Function to pause the program until the user presses Enter
 void waitEnter() {
     cout << "Press Enter to continue...";
     cin.ignore(numeric_limits<streamsize>::max(), '\n'); 
     cin.get();
 }
 
-// Function to display a header with a title and a line of equal signs
 void displayHeader(const string& title, int width) {
     string line(width, '=');
     int leftSpacing = (width - static_cast<int>(title.length())) / 2;
@@ -25,7 +23,6 @@ void displayHeader(const string& title, int width) {
     cout << line << endl;
 }
 
-// Function to input a password with masked characters
 string inputPassword() {
     string password = "";
     char ch;
@@ -58,7 +55,7 @@ string getCurrentTimestamp() {
     ss << put_time(localTime, "%Y-%m-%d %H:%M:%S"); 
     return ss.str();
 }
-// Function to format a long long integer as Indonesian Rupiah currency
+
 string formatRupiah(long long amount) {
     bool isNegative = amount < 0;
     string numStr = to_string(isNegative ? -amount : amount);
@@ -78,7 +75,6 @@ string formatRupiah(long long amount) {
         result.push_back('-');
     }
 
-    // Reverse the result string
     for (size_t i = 0, j = result.size() - 1; i < j; ++i, --j) {
         char temp = result[i];
         result[i] = result[j];

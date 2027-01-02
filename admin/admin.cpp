@@ -191,7 +191,7 @@ void createAccount(AccountManager& accountManager) {
     cout << "Account successfully created!" << endl;
     cout << "Owner Name     : " << ownerName << endl;
     cout << "Account Number : " << accountNumber << endl;
-    cout << "Initial Balance: Rp " << endl;
+    cout << "Initial Balance: Rp. 0" << endl;
     cout << "Status         : Active" << endl;
     cout << "====================================" << endl;
 

@@ -236,7 +236,6 @@ void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManag
         system("cls");
         displayHeader("TARIK TUNAI");
         cout << "Saldo saat ini : " << formatRupiah(static_cast<long long>(loggedInAccount->getBalance())) << endl;
-        cout << "Stok uang ATM  : " << formatRupiah(atmCashStock) << endl;
         cout << "==================================================" << endl;
         cout << "Pilih pecahan uang" << endl;
         cout << "==================================================" << endl;
@@ -269,7 +268,6 @@ void withdrawCash(Account* loggedInAccount, TransactionManager& transactionManag
         system("cls");
         displayHeader("TARIK TUNAI CEPAT");
         cout << "Saldo saat ini : " << formatRupiah(static_cast<long long>(loggedInAccount->getBalance())) << endl;
-        cout << "Stok uang ATM  : " << formatRupiah(atmCashStock) << endl;
         cout << "Pecahan        : " << formatRupiah(selectedDenomination) << endl;
         cout << "==================================================" << endl;
         cout << "1. 500.000" << endl;
